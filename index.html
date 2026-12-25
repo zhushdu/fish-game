@@ -56,6 +56,39 @@ html,body{width:100%;height:100%;overflow:hidden;background:#052c4d;color:#eaf7f
 .best,.result{font-size:clamp(16px,4.4vw,20px);color:#cfeaff}
 .best b{color:#ffe08a;font-size:1.25em}
 .result b{color:#ffe08a;font-size:1.7em}
+
+.card{display:flex;flex-direction:column;gap:10px;width:min(340px,88vw);background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:16px}
+.card input{width:100%;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(3,30,52,.55);
+  color:#fff;font-size:16px;padding:0 14px;outline:none;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+.card input::placeholder{color:rgba(205,238,255,.5)}
+.card input:focus{border-color:#ffd66b;box-shadow:0 0 0 3px rgba(255,214,107,.2)}
+.tabs{display:flex;background:rgba(0,20,40,.4);border-radius:12px;padding:4px;gap:4px}
+.tab{flex:1;border:none;background:none;color:#a9d6ee;font-size:15px;font-weight:700;padding:8px 0;border-radius:9px;cursor:pointer}
+.tab.on{background:rgba(255,255,255,.16);color:#fff}
+.msg{min-height:18px;font-size:13px;color:#ffd66b;line-height:1.4}
+.msg.err{color:#ff8b9b}
+.btn.small{padding:12px 20px;font-size:18px;margin-top:2px}
+.btn[disabled]{opacity:.6}
+.hello{font-size:18px}
+.mystat{font-size:14px;color:#cfeaff}
+.mystat b{color:#ffe08a;font-size:17px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn2{pointer-events:auto;cursor:pointer;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);
+  color:#eaf7ff;font-size:15px;font-weight:700;padding:10px 18px;border-radius:999px}
+.btn2:active{background:rgba(255,255,255,.22)}
+#board{z-index:12;background:linear-gradient(180deg,rgba(3,38,64,.9),rgba(2,22,42,.96))}
+.board-list{width:min(440px,92vw);max-height:56vh;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:6px}
+.bl-row{display:grid;grid-template-columns:40px 1fr auto 76px;align-items:center;gap:8px;padding:10px;border-radius:10px;
+  font-size:15px;text-align:left}
+.bl-row.top{background:rgba(255,214,107,.1)}
+.bl-row.me{outline:1.5px solid rgba(255,214,107,.75);background:rgba(255,214,107,.16)}
+.bl-rank{text-align:center;font-weight:800;color:#ffe08a}
+.bl-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bl-plays{font-size:12px;color:#9dc9e2}
+.bl-best{text-align:right;font-weight:800;color:#ffe08a;font-size:17px}
+.bl-empty{padding:26px 10px;text-align:center;color:#a9d6ee}
 </style>
 </head>
 <body>
@@ -77,9 +110,29 @@ html,body{width:100%;height:100%;overflow:hidden;background:#052c4d;color:#eaf7f
 <div id="menu" class="overlay show">
   <h1>大鱼吃小鱼</h1>
   <p class="sub">吃掉比你小的鱼 · 躲开比你大的鱼</p>
+
+  <form id="authBox" class="card" novalidate>
+    <div class="tabs">
+      <button type="button" id="tabLogin" class="tab on">登录</button>
+      <button type="button" id="tabReg" class="tab">注册</button>
+    </div>
+    <input id="inName" placeholder="用户名（2-12 个字符）" maxlength="12" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <input id="inPass" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password">
+    <div id="authMsg" class="msg"></div>
+    <button id="btnAuth" type="submit" class="btn small">登录</button>
+  </form>
+
+  <div id="userBox" class="card" style="display:none">
+    <div class="hello">👋 <b id="myName"></b></div>
+    <div class="mystat">最高分 <b id="myBest">0</b> · 已玩 <b id="myPlays">0</b> 局</div>
+    <button id="btnStart" class="btn">开始游戏</button>
+    <div class="row">
+      <button id="btnBoard" class="btn2">🏆 排行榜</button>
+      <button id="btnLogout" class="btn2">退出登录</button>
+    </div>
+  </div>
+
   <div class="howto">📱 手机：手指按住屏幕拖动<br>💻 电脑：方向键 / WASD / 鼠标</div>
-  <button id="btnStart" class="btn">开始游戏</button>
-  <div class="best" id="menuBestWrap">最高分 <b id="menuBest">0</b></div>
 </div>
 
 <div id="pause" class="overlay">
@@ -90,8 +143,16 @@ html,body{width:100%;height:100%;overflow:hidden;background:#052c4d;color:#eaf7f
 <div id="over" class="overlay">
   <h2>游戏结束</h2>
   <div class="result">分数 <b id="overScore">0</b></div>
-  <div class="best">最高分 <b id="overBest">0</b></div>
+  <div class="best">我的最高分 <b id="overBest">0</b></div>
+  <div id="upMsg" class="msg"></div>
   <button id="btnRestart" class="btn">再来一局</button>
+  <div class="row"><button id="btnBoard2" class="btn2">🏆 排行榜</button></div>
+</div>
+
+<div id="board" class="overlay">
+  <h2>🏆 排行榜</h2>
+  <div id="boardList" class="board-list"></div>
+  <button id="btnBoardClose" class="btn">返回</button>
 </div>
 
 <script>
@@ -122,6 +183,202 @@ const mouse = { on:false, x:0, y:0 };
 const touch = { active:false, sx:0, sy:0, dx:0, dy:0 };
 
 try { best = +localStorage.getItem('fish-best') || 0; } catch(e){}
+
+// ---------- 云端账号 & 排行榜（Supabase） ----------
+// 在 Supabase 项目 Settings → API 里拿这两个值填进来；anon key 本身是公开的，可以放前端
+const SB_URL = 'https://dgktnjwhhogmvnqscxly.supabase.co';
+const SB_KEY = 'sb_publishable_K6FsNtxJWgRULV2sL2LZNw_P99f2heO';
+const SB_ON = !SB_URL.includes('YOUR-PROJECT');
+
+let session = null, myBest = 0, myPlays = 0, authMode = 'login';
+const emailFor = name => 'u-' + Array.from(new TextEncoder().encode(name), b => b.toString(16).padStart(2, '0')).join('') + '@fishgame.app';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function saveSession(s){
+  session = s;
+  try { s ? localStorage.setItem('fish-session', JSON.stringify(s)) : localStorage.removeItem('fish-session'); } catch(e){}
+}
+function loadSession(){
+  try { const s = JSON.parse(localStorage.getItem('fish-session') || 'null'); if(s && s.access_token && s.user) session = s; } catch(e){}
+}
+function setMsg(el, txt, err){ el.textContent = txt || ''; el.className = 'msg' + (err ? ' err' : ''); }
+
+async function refreshSession(){
+  if(!session || !session.refresh_token) return false;
+  try {
+    const r = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', {
+      method:'POST', headers:{'apikey':SB_KEY, 'Content-Type':'application/json'},
+      body: JSON.stringify({refresh_token: session.refresh_token})
+    });
+    if(!r.ok) return false;
+    const d = await r.json();
+    saveSession(Object.assign({}, session, {
+      access_token: d.access_token, refresh_token: d.refresh_token || session.refresh_token,
+      expires_at: Date.now() + (d.expires_in || 3600)*1000
+    }));
+    return true;
+  } catch(e){ return false; }
+}
+
+async function api(path, opts, useAuth){
+  if(useAuth === undefined) useAuth = true;
+  const headers = Object.assign({'apikey':SB_KEY, 'Content-Type':'application/json'}, (opts && opts.headers) || {});
+  if(useAuth && session) headers['Authorization'] = 'Bearer ' + session.access_token;
+  let r = await fetch(SB_URL + path, Object.assign({method:'GET'}, opts, {headers}));
+  if(r.status === 401 && useAuth && session && await refreshSession()){
+    headers['Authorization'] = 'Bearer ' + session.access_token;
+    r = await fetch(SB_URL + path, Object.assign({method:'GET'}, opts, {headers}));
+  }
+  return r;
+}
+
+function transErr(d){
+  const m = String(d.error_description || d.msg || d.message || '').toLowerCase();
+  if(m.includes('invalid login')) return '用户名或密码错误';
+  if(m.includes('already registered') || m.includes('already been registered')) return '该用户名已被注册，请直接登录';
+  if(m.includes('password')) return '密码不符合要求（至少 6 位）';
+  if(m.includes('rate limit') || m.includes('too many')) return '操作太频繁，请稍后再试';
+  return d.msg || d.error_description || d.message || '操作失败';
+}
+
+function showLoginBox(){
+  $('authBox').style.display = '';
+  $('userBox').style.display = 'none';
+  setMsg($('authMsg'), '', false);
+}
+function showUserBox(name){
+  $('authBox').style.display = 'none';
+  $('userBox').style.display = '';
+  $('myName').textContent = name;
+}
+
+async function fetchMyStats(){
+  try {
+    const r = await api('/rest/v1/scores?select=best,plays&user_id=eq.' + session.user.id);
+    if(r.ok){
+      const rows = await r.json();
+      myBest = (rows[0] && rows[0].best) || 0;
+      myPlays = (rows[0] && rows[0].plays) || 0;
+    }
+  } catch(e){}
+  $('myBest').textContent = myBest;
+  $('myPlays').textContent = myPlays;
+}
+
+async function doAuth(mode){
+  const name = $('inName').value.trim();
+  const pass = $('inPass').value;
+  const msg = $('authMsg');
+  if(name.length < 2 || name.length > 12) return setMsg(msg, '用户名需要 2-12 个字符', true);
+  if(/\s/.test(name)) return setMsg(msg, '用户名不能包含空格', true);
+  if(pass.length < 6) return setMsg(msg, '密码至少 6 位', true);
+  setMsg(msg, '请稍候…', false);
+  $('btnAuth').disabled = true;
+  try {
+    const path = mode === 'signup' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
+    const body = mode === 'signup' ? {email: emailFor(name), password: pass, data: {name}} : {email: emailFor(name), password: pass};
+    const r = await fetch(SB_URL + path, {method:'POST', headers:{'apikey':SB_KEY, 'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok) return setMsg(msg, transErr(d), true);
+    if(!d.access_token) return setMsg(msg, '注册成功，但项目还没关闭“Confirm email”，关闭后才能直接登录', true);
+    saveSession({
+      access_token: d.access_token, refresh_token: d.refresh_token,
+      expires_at: Date.now() + (d.expires_in || 3600)*1000,
+      user: {id: d.user.id, name: (d.user.user_metadata && d.user.user_metadata.name) || name}
+    });
+    $('inPass').value = '';
+    setMsg(msg, '', false);
+    showUserBox(session.user.name);
+    myBest = 0; myPlays = 0;
+    fetchMyStats();
+  } catch(e){
+    setMsg(msg, '网络连接失败，请检查网络后重试', true);
+  } finally {
+    $('btnAuth').disabled = false;
+  }
+}
+
+async function logout(){
+  const s = session;
+  saveSession(null);
+  myBest = 0; myPlays = 0;
+  $('inPass').value = '';
+  setAuthMode('login');
+  showLoginBox();
+  try {
+    if(s) await fetch(SB_URL + '/auth/v1/logout', {method:'POST', headers:{'apikey':SB_KEY, 'Authorization':'Bearer '+s.access_token, 'Content-Type':'application/json'}, body:'{}'});
+  } catch(e){}
+}
+
+async function initAuth(){
+  if(!SB_ON){
+    showUserBox('游客');
+    $('myBest').textContent = best;
+    return;
+  }
+  loadSession();
+  if(!session){ showLoginBox(); return; }
+  showUserBox(session.user.name);
+  try {
+    const r = await api('/auth/v1/user');
+    if(r.ok){
+      const u = await r.json();
+      if(u && u.id){
+        session.user = {id: u.id, name: (u.user_metadata && u.user_metadata.name) || session.user.name};
+        saveSession(session);
+        $('myName').textContent = session.user.name;
+        fetchMyStats();
+        return;
+      }
+    }
+  } catch(e){}
+  saveSession(null);
+  showLoginBox();
+}
+
+async function submitScore(sc){
+  const up = $('upMsg');
+  if(!SB_ON || !session){
+    setMsg(up, sc > best ? '🎉 新纪录！' : '', false);
+    return;
+  }
+  const prevBest = myBest;
+  const nb = Math.max(myBest, sc);
+  setMsg(up, '正在上传分数…', false);
+  try {
+    const row = {user_id: session.user.id, username: session.user.name, best: nb, last_score: sc, plays: myPlays + 1, updated_at: new Date().toISOString()};
+    const r = await api('/rest/v1/scores?on_conflict=user_id', {method:'POST', headers:{'Prefer':'resolution=merge-duplicates'}, body: JSON.stringify(row)});
+    if(!r.ok) throw new Error('http ' + r.status);
+    myBest = nb; myPlays += 1;
+    setMsg(up, (sc > prevBest && sc > 0 ? '🎉 新纪录！' : '') + '分数已上传 · 我的最高分 ' + myBest, false);
+  } catch(e){
+    setMsg(up, '分数上传失败，请检查网络后重开一局', true);
+  }
+}
+
+async function openBoard(){
+  const list = $('boardList');
+  $('board').classList.add('show');
+  list.innerHTML = '<div class="bl-empty">加载中…</div>';
+  if(!SB_ON){ list.innerHTML = '<div class="bl-empty">排行榜未配置</div>'; return; }
+  try {
+    const r = await api('/rest/v1/scores?select=user_id,username,best,plays&order=best.desc,updated_at.asc&limit=50');
+    if(!r.ok) throw new Error('http ' + r.status);
+    const rows = await r.json();
+    if(!rows.length){ list.innerHTML = '<div class="bl-empty">还没有人上榜，快来抢第一！</div>'; return; }
+    const me = session && session.user.id;
+    list.innerHTML = rows.map((x, i) => {
+      const rank = ['🥇','🥈','🥉'][i] || (i + 1);
+      return '<div class="bl-row' + (x.user_id === me ? ' me' : '') + (i < 3 ? ' top' : '') + '">' +
+        '<span class="bl-rank">' + rank + '</span>' +
+        '<span class="bl-name">' + esc(x.username) + '</span>' +
+        '<span class="bl-plays">' + x.plays + ' 局</span>' +
+        '<span class="bl-best">' + x.best + '</span></div>';
+    }).join('');
+  } catch(e){
+    list.innerHTML = '<div class="bl-empty">加载失败，请检查网络后重试</div>';
+  }
+}
 
 const clamp = (v,a,b) => v<a?a:v>b?b:v;
 const rnd = (a,b) => a + Math.random()*(b-a);
@@ -274,12 +531,18 @@ function hit(){
 
 function gameOver(){
   state = 'over';
-  if(score > best){
-    best = score;
-    try { localStorage.setItem('fish-best', best); } catch(e){}
+  if(SB_ON && session){
+    $('overBest').textContent = Math.max(myBest, score);
+    submitScore(score);
+  } else {
+    if(score > best){
+      best = score;
+      try { localStorage.setItem('fish-best', best); } catch(e){}
+    }
+    $('overBest').textContent = best;
+    setMsg($('upMsg'), '', false);
   }
   $('overScore').textContent = score;
-  $('overBest').textContent = best;
   $('over').classList.add('show');
   beep(300, 0.2, 'sine', 0.08);
   setTimeout(() => beep(200, 0.3, 'sine', 0.08), 160);
@@ -288,6 +551,7 @@ function gameOver(){
 
 // ---------- 状态切换 ----------
 function startGame(){
+  if(SB_ON && !session){ showLoginBox(); $('board').classList.remove('show'); return; }
   primeAudio();
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   player = {x:WW/2, y:WH/2, r:14, vx:0, vy:0, flip:1, tilt:0, ph:0};
@@ -300,6 +564,8 @@ function startGame(){
   $('menu').classList.remove('show');
   $('over').classList.remove('show');
   $('pause').classList.remove('show');
+  $('board').classList.remove('show');
+  setMsg($('upMsg'), '', false);
   $('hud').style.display = 'flex';
   $('btnPause').textContent = '⏸';
   updateHUD();
@@ -318,8 +584,6 @@ function initMenu(){
   }
   time = 0; state = 'menu';
   $('hud').style.display = 'none';
-  $('menuBestWrap').style.display = best>0 ? '' : 'none';
-  $('menuBest').textContent = best;
   $('menu').classList.add('show');
 }
 
@@ -565,6 +829,21 @@ $('btnStart').addEventListener('click', startGame);
 $('btnRestart').addEventListener('click', startGame);
 $('btnResume').addEventListener('click', togglePause);
 $('btnPause').addEventListener('click', togglePause);
+$('authBox').addEventListener('submit', e => { e.preventDefault(); doAuth(authMode); });
+function setAuthMode(m){
+  authMode = m;
+  $('tabLogin').classList.toggle('on', m === 'login');
+  $('tabReg').classList.toggle('on', m === 'signup');
+  $('btnAuth').textContent = m === 'login' ? '登录' : '注册并登录';
+  $('inPass').setAttribute('autocomplete', m === 'login' ? 'current-password' : 'new-password');
+  setMsg($('authMsg'), '', false);
+}
+$('tabLogin').addEventListener('click', () => setAuthMode('login'));
+$('tabReg').addEventListener('click', () => setAuthMode('signup'));
+$('btnLogout').addEventListener('click', logout);
+$('btnBoard').addEventListener('click', openBoard);
+$('btnBoard2').addEventListener('click', openBoard);
+$('btnBoardClose').addEventListener('click', () => $('board').classList.remove('show'));
 
 cv.addEventListener('pointerdown', e => {
   if(e.pointerType === 'mouse'){ mouse.on = true; mouse.x = e.clientX; mouse.y = e.clientY; }
@@ -584,10 +863,13 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
+  const tag = (e.target && e.target.tagName) || '';
+  if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
   keys.add(k);
   if(k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright' || k === ' ') e.preventDefault();
   if(k === 'p' || k === 'escape') togglePause();
-  if((k === ' ' || k === 'enter') && (state === 'menu' || state === 'over')) startGame();
+  if(k === 'escape' && $('board').classList.contains('show')) $('board').classList.remove('show');
+  if((k === ' ' || k === 'enter') && (state === 'menu' || state === 'over') && !$('board').classList.contains('show')) startGame();
 });
 window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur', () => { keys.clear(); touch.active = false; touch.dx = 0; touch.dy = 0; });
@@ -596,6 +878,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 initMenu();
+initAuth();
 requestAnimationFrame(t => { last = t; loop(t); });
 })();
 </script>

@@ -20,7 +20,7 @@ function mkEl(id){
     classList:{add(c){cls.add(c);},remove(c){cls.delete(c);},toggle(c,v){v===undefined?(cls.has(c)?cls.delete(c):cls.add(c)):(v?cls.add(c):cls.delete(c));},contains(c){return cls.has(c);}}
   };
 }
-['cv','hud','score','size','prog','hearts','btnPause','toast','menu','menuBestWrap','menuBest','btnStart','pause','btnResume','over','overScore','overBest','btnRestart'].forEach(mkEl);
+['cv','hud','score','size','prog','hearts','btnPause','toast','menu','pause','btnResume','over','overScore','overBest','btnRestart','authBox','userBox','myName','myBest','myPlays','inName','inPass','authMsg','btnAuth','tabLogin','tabReg','btnLogout','btnBoard','btnBoard2','btnBoardClose','board','boardList','upMsg'].forEach(mkEl);
 const cv=els.cv;
 const visH=[];
 const winH={};
@@ -43,7 +43,8 @@ const sandbox={
 };
 sandbox.innerWidth=390; sandbox.innerHeight=844;
 vm.createContext(sandbox);
-const js2=js.replace(/initMenu\(\);\s*requestAnimationFrame/, 'initMenu(); globalThis.__dbg={get fish(){return fish}, get player(){return player}, get state(){return state}, get cam(){return cam}}; requestAnimationFrame');
+const jsOff=js.replace("const SB_ON = !SB_URL.includes('YOUR-PROJECT');",'const SB_ON = false;');
+const js2=jsOff.replace(/initMenu\(\);\s*initAuth\(\);\s*requestAnimationFrame/, 'initMenu(); globalThis.__dbg={get fish(){return fish}, get player(){return player}, get state(){return state}, get cam(){return cam}, get score(){return score}}; initAuth(); requestAnimationFrame');
 vm.runInContext(js2, sandbox);
 
 const assert=require('assert');
