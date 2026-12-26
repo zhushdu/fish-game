@@ -442,7 +442,7 @@ function spawnFish(){
     x, y, r, c:c[0], c2:c[1],
     flip: Math.random()<0.5 ? -1 : 1,
     vx: rnd(-40,40), vy: rnd(-20,20), wvx:0, wvy:0, tt:0,
-    ph: rnd(0,6.28), spd: rnd(28,70), tilt:0
+    ph: rnd(0,6.28), spd: clamp(110 - r*1.1, 18, 100)*rnd(0.4, 0.7), tilt:0
   });
 }
 
@@ -458,7 +458,7 @@ function retarget(f){
 }
 
 function stepFish(f, ax, ay, dt){
-  const k = Math.min(1, dt*2.6);
+  const k = Math.min(1, dt*clamp(3.4 - f.r*0.022, 1.2, 3.4));
   f.vx += (ax-f.vx)*k; f.vy += (ay-f.vy)*k;
   f.x += f.vx*dt; f.y += f.vy*dt;
   const m = f.r + 16;
@@ -617,7 +617,8 @@ function update(dt){
   if(keys.has('arrowright') || keys.has('d')) kx++;
   if(keys.has('arrowup') || keys.has('w')) ky--;
   if(keys.has('arrowdown') || keys.has('s')) ky++;
-  const speed = 270 + p.r*1.9;
+  // 体型越大越慢：速度和加速都随体型递减
+  const speed = Math.max(190, 330 - p.r*1.5);
   let dvx = 0, dvy = 0;
   if(kx || ky){
     const m = Math.hypot(kx, ky);
@@ -631,7 +632,7 @@ function update(dt){
       if(d > 5){ const s = Math.min(speed, d*7); dvx = dx/d*s; dvy = dy/d*s; }
     }
   }
-  const k = Math.min(1, dt*9);
+  const k = Math.min(1, dt*(9 - Math.min(4, p.r*0.05)));
   p.vx += (dvx-p.vx)*k; p.vy += (dvy-p.vy)*k;
   p.x = clamp(p.x + p.vx*dt, p.r+24, WW-p.r-24);
   p.y = clamp(p.y + p.vy*dt, p.r+24, WH-p.r-24);
@@ -645,9 +646,9 @@ function update(dt){
     const dx = p.x-f.x, dy = p.y-f.y, d = Math.hypot(dx, dy) || 1;
     let ax = f.wvx, ay = f.wvy;
     if(f.r < p.r*0.9){
-      if(d < 200 + f.r*2){ ax = -dx/d*(130 + f.r*2.5); ay = -dy/d*(90 + f.r*1.8); }
+      if(d < 200 + f.r*2){ const s = Math.max(60, 205 - f.r*1.5); ax = -dx/d*s; ay = -dy/d*s*0.7; }
     } else if(f.r > p.r*1.08){
-      if(d < 460 + f.r*3){ const s = 95 + f.r*2.2; ax = dx/d*s; ay = dy/d*s; }
+      if(d < 460 + f.r*3){ const s = Math.max(80, 250 - f.r*1.15); ax = dx/d*s; ay = dy/d*s; }
     }
     stepFish(f, ax, ay, dt);
     const dd = Math.hypot(p.x-f.x, p.y-f.y);

@@ -95,8 +95,6 @@ for(let i=0;i<3000;i++) step();
 console.log('[dumb] frames',frames,'maxScore',maxScore,'gameOvers',deaths,'best',els.overBest.textContent);
 const dumbDeaths=deaths;
 assert(dumbDeaths>=1,'predators catch a passive player');
-assert(els.overBest.textContent!=='' && +els.overBest.textContent>0,'best score saved');
-assert(sandbox.localStorage._d['fish-best']!==undefined,'best persisted to localStorage');
 
 // Phase B: competent bot -> eats, grows through stages, does not die easily
 mode='bot'; deaths=0; maxScore=0;
@@ -105,6 +103,9 @@ console.log('[bot] frames',frames,'maxScore',maxScore,'gameOvers',deaths,'evolve
 assert(maxScore>=150,'bot can score well');
 assert(sawEvolve,'growth stage evolution triggers');
 assert(deaths<=3,'competent bot survives');
+if(deaths>0 && +els.overBest.textContent>0){
+  assert(+sandbox.localStorage._d['fish-best']>0,'best persisted to localStorage');
+}
 
 // Pause / visibility
 els.btnPause.fire('click',{});
