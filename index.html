@@ -20,7 +20,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#052c4d;color:#eaf7f
   pointer-events:none;text-shadow:0 2px 6px rgba(0,20,40,.65)}
 .hud-left{display:flex;flex-direction:column;gap:6px}
 .score{font-size:14px;color:#bfe6fa;font-weight:700}
-.score b{font-size:24px;color:#ffe08a;margin-left:4px;vertical-align:-1px}
+.score b{font-size:22px;color:#ffe08a;margin-left:5px;vertical-align:-1px}
 .stage{font-size:14px;font-weight:700;display:flex;flex-direction:column;gap:4px}
 .bar{width:118px;height:6px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
 .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7fe3ff,#ffe066);transition:width .2s}
@@ -55,7 +55,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#052c4d;color:#eaf7f
 .btn:active{transform:translateY(5px);box-shadow:0 3px 0 #b85a12,0 8px 14px rgba(0,0,0,.3)}
 .best,.result{font-size:clamp(16px,4.4vw,20px);color:#cfeaff}
 .best b{color:#ffe08a;font-size:1.25em}
-.result b{color:#ffe08a;font-size:1.7em}
+.result b{color:#ffe08a;font-size:1.45em}
 
 .card{display:flex;flex-direction:column;gap:10px;width:min(340px,88vw);background:rgba(255,255,255,.08);
   border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:16px}
@@ -80,7 +80,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#052c4d;color:#eaf7f
 #board{z-index:12;background:linear-gradient(180deg,rgba(3,38,64,.9),rgba(2,22,42,.96))}
 .board-list{width:min(440px,92vw);max-height:56vh;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:6px}
-.bl-row{display:grid;grid-template-columns:40px 1fr auto 76px;align-items:center;gap:8px;padding:10px;border-radius:10px;
+.bl-row{display:grid;grid-template-columns:40px 1fr auto 96px;align-items:center;gap:8px;padding:10px;border-radius:10px;
   font-size:15px;text-align:left}
 .bl-row.top{background:rgba(255,214,107,.1)}
 .bl-row.me{outline:1.5px solid rgba(255,214,107,.75);background:rgba(255,214,107,.16)}
@@ -96,7 +96,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#052c4d;color:#eaf7f
 
 <div id="hud">
   <div class="hud-left">
-    <div class="score">分数<b id="score">0</b></div>
+    <div class="score">体重<b id="score">0 克</b></div>
     <div class="stage"><span id="size">体型：小鱼苗</span><div class="bar"><i id="prog"></i></div></div>
   </div>
   <div class="hud-right">
@@ -124,7 +124,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#052c4d;color:#eaf7f
 
   <div id="userBox" class="card" style="display:none">
     <div class="hello">👋 <b id="myName"></b></div>
-    <div class="mystat">最高分 <b id="myBest">0</b> · 已玩 <b id="myPlays">0</b> 局</div>
+    <div class="mystat">最高体重 <b id="myBest">0 克</b> · 已玩 <b id="myPlays">0</b> 局</div>
     <button id="btnStart" class="btn">开始游戏</button>
     <div class="row">
       <button id="btnBoard" class="btn2">🏆 排行榜</button>
@@ -142,8 +142,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#052c4d;color:#eaf7f
 
 <div id="over" class="overlay">
   <h2>游戏结束</h2>
-  <div class="result">分数 <b id="overScore">0</b></div>
-  <div class="best">我的最高分 <b id="overBest">0</b></div>
+  <div class="result">本局体重 <b id="overScore">0</b></div>
+  <div class="best">最高体重 <b id="overBest">0</b></div>
   <div id="upMsg" class="msg"></div>
   <button id="btnRestart" class="btn">再来一局</button>
   <div class="row"><button id="btnBoard2" class="btn2">🏆 排行榜</button></div>
@@ -151,6 +151,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#052c4d;color:#eaf7f
 
 <div id="board" class="overlay">
   <h2>🏆 排行榜</h2>
+  <div class="sub">按最高体重排名</div>
   <div id="boardList" class="board-list"></div>
   <button id="btnBoardClose" class="btn">返回</button>
 </div>
@@ -162,22 +163,48 @@ const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
 
+const TAU = Math.PI*2;
 const NAMES = ['小鱼苗','小丑鱼','蝴蝶鱼','狮子鱼','小鲨鱼','大白鲨','深海霸王','海洋霸主'];
-const STAGES = [16, 21, 28, 37, 48, 62, 78];
+const STAGES = [16, 21, 28, 37, 48, 62, 78];   // 进化所需体型 r 阈值
 const MAXR = 82;
 const COUNT = 30;
-const COLORS = [
-  ['#ff7a59','#c94f33'],['#ffb347','#d07a1e'],['#ffe066','#c9a227'],['#7bd389','#3f9952'],
-  ['#4dd0e1','#1e8ea1'],['#5c9dff','#325fc4'],['#b48cff','#7a55cc'],['#ff6fa5','#c43d75'],
-  ['#a8e063','#6fa52f'],['#ff9f68','#cc6a35'],['#57c7d4','#2a8d9c'],['#f2f2f2','#9fb3bf']
+// 体重（克）= 25.5 × 体型² × 密度；玩家初始 5000 克（5.0 公斤）、体型 14
+const W0 = 5000, R0 = 14, WMAX = Math.round(W0*(MAXR/R0)*(MAXR/R0));
+const rOfW = w => R0*Math.sqrt(w/W0);
+function fmtW(g){
+  g = Math.round(g);
+  return g >= 1000 ? (g/1000).toFixed(1) + ' 公斤' : g + ' 克';
+}
+// 每种鱼：体型范围、质量密度、速度系数（体型越大越慢）、配色
+const SPECIES = {
+  fry:      {min:4,  max:10, dens:1.0,  mul:1.0,  pal:[['#ff7a59','#c94f33'],['#ffe066','#c9a227'],['#7bd389','#3f9952'],['#5c9dff','#325fc4'],['#ff6fa5','#c43d75']]},
+  clown:    {min:6,  max:16, dens:1.0,  mul:1.0,  pal:[['#ff7a3d','#fff1dc'],['#ffb347','#fff1dc'],['#ff5d73','#fff1dc']]},
+  butterfly:{min:10, max:24, dens:1.0,  mul:1.0,  pal:[['#ffd84d','#3aa6d8'],['#ffe066','#4dd0e1'],['#f7f3e8','#3d6fb5']]},
+  lionfish: {min:14, max:32, dens:1.0,  mul:0.95, pal:[['#e8553c','#ffe3c2'],['#d94a8c','#ffe3c2'],['#c9662e','#ffe8cf']]},
+  puffer:   {min:13, max:30, dens:1.2,  mul:0.8,  pal:[['#e8c26a','#b98a3a'],['#d9a86c','#9b743f'],['#c9d36a','#8a9440']]},
+  sword:    {min:18, max:44, dens:0.75, mul:1.25, pal:[['#5c9dff','#cfe0ff'],['#4dd0e1','#d6f6ff'],['#7a86c9','#e3e8ff']]},
+  angler:   {min:16, max:38, dens:1.0,  mul:0.9,  pal:[['#5a3d8a','#b48cff'],['#3f4a6b','#7fd1e0']]},
+  shark:    {min:26, max:72, dens:1.2,  mul:1.05, pal:[['#7f98a8','#d5e2ea'],['#8fa7b5','#e8f1f5'],['#6c8496','#c8d6e0']]},
+  sunfish:  {min:30, max:80, dens:1.5,  mul:0.7,  pal:[['#9fb3bf','#c8d6e0'],['#8aa79b','#cfe0d4'],['#a3a0b8','#dcd8ea']]},
+  whale:    {min:58, max:125,dens:1.6,  mul:0.85, pal:[['#4a73c9','#cfe0ff'],['#5b6fb8','#d8defa'],['#3f8fa8','#cdeff5']]}
+};
+// 玩家 8 个进化形态（突破后形态随之变化）
+const FORMS = [
+  {sp:'fry',       c1:'#ffd23f', c2:'#ff8a3d'},
+  {sp:'clown',     c1:'#ff7a3d', c2:'#fff1dc'},
+  {sp:'butterfly', c1:'#ffd84d', c2:'#3aa6d8'},
+  {sp:'lionfish',  c1:'#e8553c', c2:'#ffe3c2'},
+  {sp:'shark',     c1:'#7f98a8', c2:'#d5e2ea'},
+  {sp:'shark',     c1:'#96aebc', c2:'#eef6fa'},
+  {sp:'angler',    c1:'#5a3d8a', c2:'#ffd84d'},
+  {sp:'whale',     c1:'#4a73c9', c2:'#cfe0ff'}
 ];
-const PLAYER_C = ['#ffd23f','#ff8a3d'];
 
 let W=0,H=0,DPR=1,WW=1600,WH=1100,bgGrad=null;
 let state='menu', paused=false, last=0, time=0;
 let fish=[], particles=[], bubbles=[];
 let player=null, cam={x:0,y:0}, shake=0, flash=0, invuln=0;
-let score=0, lives=3, stage=0, best=0, toastTimer=0;
+let lives=3, stage=0, best=0, toastTimer=0;
 const keys = new Set();
 const mouse = { on:false, x:0, y:0 };
 const touch = { active:false, sx:0, sy:0, dx:0, dy:0 };
@@ -261,7 +288,7 @@ async function fetchMyStats(){
       myPlays = (rows[0] && rows[0].plays) || 0;
     }
   } catch(e){}
-  $('myBest').textContent = myBest;
+  $('myBest').textContent = fmtW(myBest);
   $('myPlays').textContent = myPlays;
 }
 
@@ -313,7 +340,7 @@ async function logout(){
 async function initAuth(){
   if(!SB_ON){
     showUserBox('游客');
-    $('myBest').textContent = best;
+    $('myBest').textContent = fmtW(best);
     return;
   }
   loadSession();
@@ -344,15 +371,15 @@ async function submitScore(sc){
   }
   const prevBest = myBest;
   const nb = Math.max(myBest, sc);
-  setMsg(up, '正在上传分数…', false);
+  setMsg(up, '正在上传体重…', false);
   try {
     const row = {user_id: session.user.id, username: session.user.name, best: nb, last_score: sc, plays: myPlays + 1, updated_at: new Date().toISOString()};
     const r = await api('/rest/v1/scores?on_conflict=user_id', {method:'POST', headers:{'Prefer':'resolution=merge-duplicates'}, body: JSON.stringify(row)});
     if(!r.ok) throw new Error('http ' + r.status);
     myBest = nb; myPlays += 1;
-    setMsg(up, (sc > prevBest && sc > 0 ? '🎉 新纪录！' : '') + '分数已上传 · 我的最高分 ' + myBest, false);
+    setMsg(up, (sc > prevBest && sc > 0 ? '🎉 新纪录！' : '') + '体重已上传 · 最高体重 ' + fmtW(myBest), false);
   } catch(e){
-    setMsg(up, '分数上传失败，请检查网络后重开一局', true);
+    setMsg(up, '体重上传失败，请检查网络后重开一局', true);
   }
 }
 
@@ -373,7 +400,7 @@ async function openBoard(){
         '<span class="bl-rank">' + rank + '</span>' +
         '<span class="bl-name">' + esc(x.username) + '</span>' +
         '<span class="bl-plays">' + x.plays + ' 局</span>' +
-        '<span class="bl-best">' + x.best + '</span></div>';
+        '<span class="bl-best">' + fmtW(x.best) + '</span></div>';
     }).join('');
   } catch(e){
     list.innerHTML = '<div class="bl-empty">加载失败，请检查网络后重试</div>';
@@ -428,21 +455,30 @@ function makeBubbles(){
 function spawnFish(){
   const pr = player ? player.r : 14;
   const edible = Math.random() < 0.58;
-  let r = edible ? Math.max(5, pr*rnd(0.28, 0.9)) : Math.max(pr*1.14 + 2, pr*rnd(1.14, 2.0));
-  r = Math.min(r, pr*2.1, 120);
+  let rLo, rHi;
+  if(edible){ rLo = Math.max(4, pr*0.28); rHi = Math.max(rLo + 0.5, pr*0.9); }
+  else { rLo = pr*1.14 + 2; rHi = Math.min(Math.max(rLo + 0.5, pr*2.05), 120); }
+  // 在体型范围内随机选一种鱼
+  const keys = Object.keys(SPECIES).filter(k => SPECIES[k].max >= rLo && SPECIES[k].min <= rHi);
+  const sp = keys.length ? keys[(Math.random()*keys.length)|0] : (edible ? 'fry' : 'whale');
+  const S = SPECIES[sp];
+  const lo = Math.max(S.min, rLo), hi = Math.min(S.max, rHi);
+  const r = hi > lo ? rnd(lo, hi) : clamp((rLo + rHi)/2, S.min, S.max);
+  const w = Math.round(25.5 * r*r * S.dens);   // 质量（克）
   let x = 0, y = 0;
   const minD = Math.max(W,H)*0.5;
+  const pad = r*2.2 + 20;
   for(let i=0;i<14;i++){
-    x = r+20 + Math.random()*Math.max(1, WW-2*r-40);
-    y = r+20 + Math.random()*Math.max(1, WH-2*r-40);
+    x = pad + Math.random()*Math.max(1, WW-2*pad);
+    y = pad + Math.random()*Math.max(1, WH-2*pad);
     if(!player || Math.hypot(x-player.x, y-player.y) > minD) break;
   }
-  const c = COLORS[(Math.random()*COLORS.length)|0];
+  const c = S.pal[(Math.random()*S.pal.length)|0];
   fish.push({
-    x, y, r, c:c[0], c2:c[1],
+    x, y, r, w, sp, c1:c[0], c2:c[1],
     flip: Math.random()<0.5 ? -1 : 1,
     vx: rnd(-40,40), vy: rnd(-20,20), wvx:0, wvy:0, tt:0,
-    ph: rnd(0,6.28), spd: clamp(110 - r*1.1, 18, 100)*rnd(0.4, 0.7), tilt:0
+    ph: rnd(0,TAU), spd: clamp(110 - r*1.1, 18, 100)*rnd(0.4, 0.7)*S.mul, tilt:0
   });
 }
 
@@ -486,14 +522,14 @@ function toast(txt){
   toastTimer = setTimeout(() => el.classList.remove('show'), 1300);
 }
 
-// ---------- 分数 / 吃掉 / 被咬 ----------
+// ---------- 体重 / 吃掉 / 被咬 ----------
 function updateHUD(){
-  $('score').textContent = score;
-  $('size').textContent = '体型：' + NAMES[stage];
+  $('score').textContent = fmtW(player.w);
+  $('size').textContent = '形态：' + NAMES[stage];
   let h = '';
   for(let i=0;i<3;i++) h += '<span class="h' + (i<lives?' on':'') + '">♥</span>';
   $('hearts').innerHTML = h;
-  const prev = stage>0 ? STAGES[stage-1] : 14;
+  const prev = stage>0 ? STAGES[stage-1] : R0;
   const next = STAGES[stage];
   const pct = next===undefined ? 100 : clamp((player.r-prev)/(next-prev), 0, 1)*100;
   $('prog').style.width = pct + '%';
@@ -501,15 +537,15 @@ function updateHUD(){
 
 function eatFish(f, i){
   const p = player;
-  p.r = Math.min(MAXR, p.r + (f.r*f.r/p.r)*0.2);
-  score += Math.round(f.r*3 + 4);
-  burst(f.x, f.y, f.c, f.r);
+  p.w = Math.min(WMAX, p.w + f.w);        // 吃掉多少重量就长多少重量
+  p.r = Math.min(MAXR, rOfW(p.w));
+  burst(f.x, f.y, f.c1, f.r);
   beep(480 + Math.random()*240, 0.06, 'triangle', 0.045);
   fish.splice(i, 1);
   while(fish.length < COUNT) spawnFish();
   const ns = STAGES.filter(t => p.r >= t).length;
   if(ns > stage){
-    stage = ns; score += 100;
+    stage = ns;
     toast('进化！' + NAMES[stage]);
     beep(660, 0.09, 'sine', 0.07);
     setTimeout(() => beep(990, 0.14, 'sine', 0.07), 110);
@@ -531,18 +567,19 @@ function hit(){
 
 function gameOver(){
   state = 'over';
+  const wg = Math.round(player.w);
   if(SB_ON && session){
-    $('overBest').textContent = Math.max(myBest, score);
-    submitScore(score);
+    $('overBest').textContent = fmtW(Math.max(myBest, wg));
+    submitScore(wg);
   } else {
-    if(score > best){
-      best = score;
+    if(wg > best){
+      best = wg;
       try { localStorage.setItem('fish-best', best); } catch(e){}
     }
-    $('overBest').textContent = best;
+    $('overBest').textContent = fmtW(best);
     setMsg($('upMsg'), '', false);
   }
-  $('overScore').textContent = score;
+  $('overScore').textContent = fmtW(wg);
   $('over').classList.add('show');
   beep(300, 0.2, 'sine', 0.08);
   setTimeout(() => beep(200, 0.3, 'sine', 0.08), 160);
@@ -554,11 +591,11 @@ function startGame(){
   if(SB_ON && !session){ showLoginBox(); $('board').classList.remove('show'); return; }
   primeAudio();
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  player = {x:WW/2, y:WH/2, r:14, vx:0, vy:0, flip:1, tilt:0, ph:0};
+  player = {x:WW/2, y:WH/2, r:R0, w:W0, vx:0, vy:0, flip:1, tilt:0, ph:0};
   cam.x = clamp(player.x-W/2, 0, Math.max(0,WW-W));
   cam.y = clamp(player.y-H/2, 0, Math.max(0,WH-H));
   fish = []; particles = []; makeBubbles();
-  score = 0; lives = 3; stage = 0; invuln = 1.6; time = 0; shake = 0; flash = 0; paused = false;
+  lives = 3; stage = 0; invuln = 1.6; time = 0; shake = 0; flash = 0; paused = false;
   for(let i=0;i<COUNT;i++) spawnFish();
   state = 'play';
   $('menu').classList.remove('show');
@@ -572,7 +609,7 @@ function startGame(){
 }
 
 function initMenu(){
-  player = {x:WW/2, y:WH/2, r:14, vx:0, vy:0, flip:1, tilt:0, ph:0};
+  player = {x:WW/2, y:WH/2, r:R0, w:W0, vx:0, vy:0, flip:1, tilt:0, ph:0};
   cam.x = clamp(player.x-W/2, 0, Math.max(0,WW-W));
   cam.y = clamp(player.y-H/2, 0, Math.max(0,WH-H));
   fish = []; particles = []; makeBubbles();
@@ -646,9 +683,9 @@ function update(dt){
     const dx = p.x-f.x, dy = p.y-f.y, d = Math.hypot(dx, dy) || 1;
     let ax = f.wvx, ay = f.wvy;
     if(f.r < p.r*0.9){
-      if(d < 200 + f.r*2){ const s = Math.max(60, 205 - f.r*1.5); ax = -dx/d*s; ay = -dy/d*s*0.7; }
+      if(d < 200 + f.r*2){ const s = Math.max(60, 205 - f.r*1.5)*SPECIES[f.sp].mul; ax = -dx/d*s; ay = -dy/d*s*0.7; }
     } else if(f.r > p.r*1.08){
-      if(d < 460 + f.r*3){ const s = Math.max(80, 250 - f.r*1.15); ax = dx/d*s; ay = dy/d*s; }
+      if(d < 460 + f.r*3){ const s = Math.max(80, 250 - f.r*1.15)*SPECIES[f.sp].mul; ax = dx/d*s; ay = dy/d*s; }
     }
     stepFish(f, ax, ay, dt);
     const dd = Math.hypot(p.x-f.x, p.y-f.y);
@@ -682,7 +719,272 @@ function update(dt){
   cam.y += (cty_ - cam.y)*ck;
 }
 
-// ---------- 绘制 ----------
+// ---------- 绘制：每种鱼有不同形态 ----------
+function eye(x, y, er){
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(x, y, er, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#10202c';
+  ctx.beginPath(); ctx.arc(x + er*0.28, y, er*0.55, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.beginPath(); ctx.arc(x - er*0.05, y - er*0.32, Math.max(0.7, er*0.2), 0, TAU); ctx.fill();
+}
+function mouth(r){
+  ctx.strokeStyle = 'rgba(40,20,10,0.55)';
+  ctx.lineWidth = Math.max(1, r*0.09); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(r*0.98, r*0.12, r*0.16, -0.9, 0.9); ctx.stroke();
+}
+
+const DRAW = {
+  // 小鱼苗：圆滚滚的小鱼
+  fry(r, c1, c2, wv){
+    ctx.save(); ctx.translate(-r*0.95, 0); ctx.rotate(wv*0.35);
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-r*0.85,-r*0.62); ctx.lineTo(-r*0.62,0); ctx.lineTo(-r*0.85,r*0.62); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.moveTo(-r*0.2,-r*0.58); ctx.quadraticCurveTo(r*0.05,-r*1.15,r*0.45,-r*0.55); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.12,r*0.78,0,0,TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.beginPath(); ctx.ellipse(r*0.05,r*0.22,r*0.7,r*0.34,0,0,TAU); ctx.fill();
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.ellipse(-r*0.05,r*0.2,r*0.34,r*0.17,0.5,0,TAU); ctx.fill();
+    eye(r*0.55, -r*0.16, Math.max(2, r*0.2));
+    mouth(r);
+  },
+  // 小丑鱼：圆身、白条纹、扇形尾
+  clown(r, c1, c2, wv){
+    ctx.save(); ctx.translate(-r*0.9, 0); ctx.rotate(wv*0.3);
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.moveTo(r*0.05,0); ctx.quadraticCurveTo(-r*0.45,-r*0.78,-r*0.98,-r*0.62); ctx.quadraticCurveTo(-r*0.72,0,-r*0.98,r*0.62); ctx.quadraticCurveTo(-r*0.45,r*0.78,r*0.05,0); ctx.fill();
+    ctx.strokeStyle = c2; ctx.lineWidth = Math.max(1.2, r*0.12); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-r*0.92,-r*0.56); ctx.quadraticCurveTo(-r*0.72,0,-r*0.92,r*0.56); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.moveTo(-r*0.52,-r*0.6); ctx.quadraticCurveTo(-r*0.35,-r*1.08,-r*0.05,-r*0.92); ctx.quadraticCurveTo(r*0.08,-r*0.9,r*0.15,-r*0.72); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.08,r*0.86,0,0,TAU); ctx.fill();
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.08,r*0.86,0,0,TAU); ctx.clip();
+    ctx.fillStyle = c2;
+    for(const sx of [-0.62, 0.02, 0.62]){
+      ctx.beginPath(); ctx.ellipse(r*sx, 0, r*0.14, r*1.0, sx*0.12, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(30,20,10,0.35)'; ctx.lineWidth = Math.max(1, r*0.04); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath(); ctx.ellipse(0, r*0.45, r*0.9, r*0.35, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,170,90,0.95)';
+    ctx.beginPath(); ctx.ellipse(r*0.05, r*0.22, r*0.34, r*0.17, 0.55, 0, TAU); ctx.fill();
+    eye(r*0.62, -r*0.2, Math.max(2, r*0.18));
+    mouth(r);
+  },
+  // 蝴蝶鱼：高身圆盘、尖嘴、深色竖带
+  butterfly(r, c1, c2, wv){
+    ctx.save(); ctx.translate(-r*0.82, 0); ctx.rotate(wv*0.3);
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-r*0.7,-r*0.55); ctx.lineTo(-r*0.52,0); ctx.lineTo(-r*0.7,r*0.55); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.moveTo(-r*0.55,-r*0.5); ctx.quadraticCurveTo(-r*0.25,-r*1.3, r*0.35,-r*0.72); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-r*0.55,r*0.5); ctx.quadraticCurveTo(-r*0.25,r*1.3, r*0.35,r*0.72); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.0,r*1.02,0,0,TAU); ctx.fill();
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.0,r*1.02,0,0,TAU); ctx.clip();
+    ctx.fillStyle = 'rgba(30,40,60,0.72)';
+    ctx.beginPath(); ctx.ellipse(r*0.48, -r*0.05, r*0.15, r*1.1, -0.15, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-r*0.48, 0, r*0.17, r*1.1, 0.1, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.beginPath(); ctx.ellipse(-r*0.05, r*0.5, r*0.6, r*0.3, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.moveTo(r*0.8,-r*0.3); ctx.lineTo(r*1.38, r*0.08); ctx.lineTo(r*0.85, r*0.32); ctx.closePath(); ctx.fill();
+    eye(r*0.42, -r*0.3, Math.max(2, r*0.16));
+    ctx.strokeStyle = 'rgba(40,20,10,0.5)'; ctx.lineWidth = Math.max(1, r*0.07); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(r*1.06, r*0.15); ctx.lineTo(r*1.3, r*0.1); ctx.stroke();
+  },
+  // 狮子鱼：放射毒棘 + 大扇形尾 + 条纹
+  lionfish(r, c1, c2, wv){
+    ctx.save(); ctx.translate(-r*0.82, 0); ctx.rotate(wv*0.3);
+    ctx.fillStyle = 'rgba(255,225,195,0.8)';
+    for(let i=-2;i<=2;i++){
+      ctx.save(); ctx.rotate(i*0.3);
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-r*1.05,-r*0.1); ctx.lineTo(-r*1.05,r*0.1); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+    for(let i=0;i<6;i++){
+      const bx = -r*0.42 + i*r*0.16, th = -2.65 + i*0.28;
+      ctx.fillStyle = 'rgba(255,214,170,0.92)';
+      ctx.beginPath(); ctx.moveTo(bx - r*0.09, -r*0.36);
+      ctx.lineTo(bx + Math.cos(th)*r*0.95, -r*0.42 + Math.sin(th)*r*0.95);
+      ctx.lineTo(bx + r*0.09, -r*0.36); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(180,60,30,0.55)'; ctx.lineWidth = Math.max(0.8, r*0.03); ctx.stroke();
+    }
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.05,r*0.72,0,0,TAU); ctx.fill();
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.05,r*0.72,0,0,TAU); ctx.clip();
+    ctx.fillStyle = c2;
+    for(const sx of [-0.5, 0.0, 0.5]){
+      ctx.beginPath(); ctx.ellipse(r*sx, 0, r*0.11, r*0.9, sx*0.15, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,220,190,0.85)';
+    for(let i=0;i<3;i++){
+      const bx = -r*0.1 + i*r*0.22;
+      ctx.beginPath(); ctx.moveTo(bx, r*0.35); ctx.lineTo(bx - r*0.12, r*0.95 + i*r*0.05); ctx.lineTo(bx + r*0.14, r*0.42); ctx.closePath(); ctx.fill();
+    }
+    eye(r*0.58, -r*0.16, Math.max(2, r*0.17));
+    mouth(r);
+  },
+  // 河豚：圆球 + 全身尖刺
+  puffer(r, c1, c2, wv){
+    ctx.save(); ctx.translate(-r*0.92, 0); ctx.rotate(wv*0.4);
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-r*0.5,-r*0.36); ctx.lineTo(-r*0.36,0); ctx.lineTo(-r*0.5,r*0.36); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = c2;
+    for(let i=0;i<14;i++){
+      const a = i/14*TAU + 0.2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a+1.5)*r*0.9, Math.sin(a+1.5)*r*0.9);
+      ctx.lineTo(Math.cos(a)*r*1.2, Math.sin(a)*r*1.2);
+      ctx.lineTo(Math.cos(a-1.5)*r*0.9, Math.sin(a-1.5)*r*0.9);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.arc(0,0,r,0,TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath(); ctx.ellipse(r*0.05, r*0.42, r*0.62, r*0.4, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    for(const p of [[-0.35,-0.42],[-0.52,0.05],[0.08,-0.58],[-0.12,0.2]]){
+      ctx.beginPath(); ctx.arc(r*p[0], r*p[1], r*0.09, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.ellipse(-r*0.08, r*0.05, r*0.24, r*0.12, 0.5, 0, TAU); ctx.fill();
+    eye(r*0.45, -r*0.26, Math.max(2, r*0.2));
+    ctx.fillStyle = 'rgba(200,90,60,0.9)';
+    ctx.beginPath(); ctx.ellipse(r*0.92, r*0.08, r*0.14, r*0.11, 0, 0, TAU); ctx.fill();
+  },
+  // 剑鱼：修长身体 + 长剑吻 + 镰刀背鳍
+  sword(r, c1, c2, wv){
+    ctx.save(); ctx.translate(-r*1.18, 0); ctx.rotate(wv*0.35);
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.moveTo(r*0.28,0); ctx.quadraticCurveTo(-r*0.1,-r*0.65,-r*0.55,-r*0.85); ctx.quadraticCurveTo(-r*0.2,0,-r*0.55,r*0.85); ctx.quadraticCurveTo(-r*0.1,r*0.65,r*0.28,0); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.moveTo(-r*0.1,-r*0.42); ctx.quadraticCurveTo(r*0.05,-r*1.28, r*0.62,-r*0.78); ctx.quadraticCurveTo(r*0.3,-r*0.62, r*0.35,-r*0.4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.moveTo(-r*1.22,0); ctx.quadraticCurveTo(-r*0.6,-r*0.52, r*0.2,-r*0.5); ctx.quadraticCurveTo(r*0.95,-r*0.42, r*1.3,0); ctx.quadraticCurveTo(r*0.95,r*0.4, r*0.2,r*0.46); ctx.quadraticCurveTo(-r*0.6,r*0.48, -r*1.22,0); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.ellipse(r*0.05, r*0.22, r*0.9, r*0.18, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.moveTo(r*1.15,-r*0.09); ctx.lineTo(r*2.15, r*0.02); ctx.lineTo(r*1.15, r*0.11); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.beginPath(); ctx.ellipse(r*0.1, r*0.16, r*0.3, r*0.1, 0.5, 0, TAU); ctx.fill();
+    eye(r*0.75, -r*0.14, Math.max(2, r*0.13));
+  },
+  // 鲨鱼：流线型 + 三角背鳍 + 牙齿 + 鳃裂
+  shark(r, c1, c2, wv){
+    ctx.save(); ctx.translate(-r*1.15, 0); ctx.rotate(wv*0.28);
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.moveTo(r*0.18,0); ctx.lineTo(-r*0.22,-r*0.95); ctx.quadraticCurveTo(-r*0.05,-r*0.35,-r*0.36,0); ctx.quadraticCurveTo(-r*0.15,r*0.3,-r*0.3,r*0.62); ctx.quadraticCurveTo(r*0.06,r*0.3, r*0.18,0); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.moveTo(-r*0.25,-r*0.5); ctx.quadraticCurveTo(-r*0.1,-r*1.38, r*0.3,-r*0.6); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(r*0.15, r*0.25); ctx.quadraticCurveTo(-r*0.05, r*0.95, -r*0.5, r*0.85); ctx.quadraticCurveTo(-r*0.25, r*0.45, -r*0.15, r*0.25); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-r*1.18,0); ctx.quadraticCurveTo(-r*0.5,-r*0.62, r*0.3,-r*0.55); ctx.quadraticCurveTo(r*1.0,-r*0.42, r*1.32, r*0.02); ctx.quadraticCurveTo(r*0.9, r*0.5, r*0.1, r*0.52); ctx.quadraticCurveTo(-r*0.6, r*0.5, -r*1.18, 0); ctx.fill();
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.moveTo(r*1.32, r*0.02); ctx.quadraticCurveTo(r*0.9, r*0.5, r*0.1, r*0.52); ctx.quadraticCurveTo(-r*0.2, r*0.5, -r*0.42, r*0.34); ctx.quadraticCurveTo(r*0.5, r*0.34, r*1.32, r*0.02); ctx.fill();
+    ctx.strokeStyle = 'rgba(20,40,55,0.45)'; ctx.lineWidth = Math.max(1, r*0.05);
+    for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(r*0.35 - i*r*0.13, r*0.02, r*0.2, 0.5, 1.6); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(20,30,40,0.75)'; ctx.lineWidth = Math.max(1, r*0.06); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(r*1.27, r*0.14); ctx.quadraticCurveTo(r*0.95, r*0.3, r*0.7, r*0.2); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    for(let i=0;i<3;i++){
+      const tx = r*0.82 + i*r*0.13, ty = r*0.245 - i*r*0.034;
+      ctx.beginPath(); ctx.moveTo(tx - r*0.05, ty); ctx.lineTo(tx + r*0.01, ty + r*0.12); ctx.lineTo(tx + r*0.06, ty - r*0.01); ctx.closePath(); ctx.fill();
+    }
+    eye(r*0.72, -r*0.2, Math.max(2, r*0.11));
+  },
+  // 翻车鱼：大圆盘 + 上下高鳍 + 短尾
+  sunfish(r, c1, c2, wv){
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.moveTo(-r*0.1,-r*0.8); ctx.quadraticCurveTo(r*0.15,-r*1.68, r*0.45,-r*0.6); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-r*0.1, r*0.8); ctx.quadraticCurveTo(r*0.15, r*1.68, r*0.45, r*0.6); ctx.closePath(); ctx.fill();
+    ctx.save(); ctx.translate(-r*0.9, 0); ctx.rotate(wv*0.2);
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.moveTo(r*0.1,-r*0.42); ctx.quadraticCurveTo(-r*0.25,-r*0.3,-r*0.3,-r*0.15); ctx.quadraticCurveTo(-r*0.12,0,-r*0.3,r*0.15); ctx.quadraticCurveTo(-r*0.25,r*0.3, r*0.1,r*0.42); ctx.quadraticCurveTo(-r*0.05,0, r*0.1,-r*0.42); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.02,r*0.98,0,0,TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    ctx.beginPath(); ctx.ellipse(r*0.1,-r*0.3,r*0.6,r*0.35,0,0,TAU); ctx.fill();
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.ellipse(r*0.15, r*0.25, r*0.28, r*0.12, 0.6, 0, TAU); ctx.fill();
+    eye(r*0.55, -r*0.18, Math.max(2, r*0.12));
+    ctx.strokeStyle = 'rgba(30,60,80,0.6)'; ctx.lineWidth = Math.max(1, r*0.07); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(r*0.92, r*0.12, r*0.16, -0.7, 0.6); ctx.stroke();
+  },
+  // 灯笼鱼：獠牙大嘴 + 发光诱饵
+  angler(r, c1, c2, wv){
+    ctx.save(); ctx.translate(-r*0.95, 0); ctx.rotate(wv*0.3);
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-r*0.6,-r*0.5); ctx.lineTo(-r*0.42,0); ctx.lineTo(-r*0.6,r*0.5); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(140,110,190,0.95)'; ctx.lineWidth = Math.max(1.2, r*0.08); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(r*0.15,-r*0.5); ctx.quadraticCurveTo(r*0.1,-r*1.28, r*0.95,-r*0.95); ctx.stroke();
+    ctx.save(); ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 18;
+    ctx.fillStyle = '#ffe066';
+    ctx.beginPath(); ctx.arc(r*0.98,-r*0.95, Math.max(2.5, r*0.16), 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.05,r*0.85,0,0,TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    ctx.beginPath(); ctx.ellipse(0, r*0.38, r*0.8, r*0.32, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.ellipse(-r*0.12, r*0.14, r*0.3, r*0.14, 0.55, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(20,10,30,0.85)';
+    ctx.beginPath(); ctx.moveTo(r*0.22, r*0.02); ctx.quadraticCurveTo(r*1.05, r*0.02, r*1.18, r*0.2); ctx.quadraticCurveTo(r*0.78, r*0.62, r*0.22, r*0.44); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff';
+    for(let i=0;i<5;i++){
+      const tx = r*0.36 + i*r*0.15, ty = r*0.09 + i*r*0.022;
+      ctx.beginPath(); ctx.moveTo(tx - r*0.05, ty); ctx.lineTo(tx + r*0.01, ty + r*0.18); ctx.lineTo(tx + r*0.06, ty + r*0.01); ctx.closePath(); ctx.fill();
+    }
+    for(let i=0;i<4;i++){
+      const tx = r*0.46 + i*r*0.15, ty = r*0.52 - i*r*0.022;
+      ctx.beginPath(); ctx.moveTo(tx - r*0.05, ty); ctx.lineTo(tx + r*0.01, ty - r*0.15); ctx.lineTo(tx + r*0.06, ty - r*0.01); ctx.closePath(); ctx.fill();
+    }
+    eye(r*0.42, -r*0.3, Math.max(2, r*0.16));
+  },
+  // 鲸鱼：庞大身躯 + 宽尾叶 + 腹褶 + 微笑
+  whale(r, c1, c2, wv){
+    ctx.save(); ctx.translate(-r*1.2, 0); ctx.rotate(wv*0.22);
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.moveTo(r*0.12,-r*0.15); ctx.quadraticCurveTo(-r*0.3,-r*0.95,-r*0.72,-r*0.82); ctx.quadraticCurveTo(-r*0.4,-r*0.45,-r*0.3,0); ctx.quadraticCurveTo(-r*0.4,r*0.45,-r*0.72,r*0.82); ctx.quadraticCurveTo(-r*0.3,r*0.95,r*0.12,r*0.15); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.moveTo(-r*0.55,-r*0.62); ctx.quadraticCurveTo(-r*0.35,-r*0.98, -r*0.05,-r*0.72); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.moveTo(r*0.1, r*0.35); ctx.quadraticCurveTo(-r*0.1, r*1.05, -r*0.55, r*0.95); ctx.quadraticCurveTo(-r*0.3, r*0.6, -r*0.15, r*0.35); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.moveTo(-r*1.3, r*0.05); ctx.quadraticCurveTo(-r*0.9,-r*0.72, -r*0.05,-r*0.72); ctx.quadraticCurveTo(r*0.85,-r*0.7, r*1.3,-r*0.05); ctx.quadraticCurveTo(r*1.36, r*0.42, r*0.7, r*0.62); ctx.quadraticCurveTo(-r*0.3, r*0.66, -r*1.3, r*0.05); ctx.fill();
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(-r*1.1, r*0.02); ctx.quadraticCurveTo(-r*0.6, r*0.34, r*0.1, r*0.36); ctx.quadraticCurveTo(r*0.7, r*0.36, r*1.2, r*0.05); ctx.quadraticCurveTo(r*1.36, r*0.42, r*0.7, r*0.62); ctx.quadraticCurveTo(-r*0.3, r*0.66, -r*1.3, r*0.05); ctx.closePath();
+    ctx.fillStyle = c2; ctx.fill();
+    ctx.strokeStyle = 'rgba(0,20,60,0.25)'; ctx.lineWidth = Math.max(1, r*0.04);
+    for(let i=0;i<4;i++){
+      const y = r*(0.36 + i*0.07);
+      ctx.beginPath(); ctx.moveTo(r*0.5 - i*r*0.08, y); ctx.quadraticCurveTo(-r*0.05, y + r*0.045, -r*0.42 + i*r*0.04, y - r*0.07); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(15,35,80,0.7)'; ctx.lineWidth = Math.max(1, r*0.08); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(r*1.3, r*0.06); ctx.quadraticCurveTo(r*0.95, r*0.28, r*0.6, r*0.2); ctx.stroke();
+    eye(r*0.78, -r*0.12, Math.max(2, r*0.09));
+  }
+};
+
 function drawFish(f, isPlayer){
   const r = f.r;
   ctx.save();
@@ -690,67 +992,15 @@ function drawFish(f, isPlayer){
   ctx.scale(f.flip, 1);
   ctx.rotate(f.tilt || 0);
   if(isPlayer && invuln > 0 && Math.floor(time*12) % 2 === 0) ctx.globalAlpha = 0.35;
-
-  const wag = Math.sin(time*(isPlayer ? 11 : 7) + f.ph)*(isPlayer ? 0.35 : 0.25);
-
-  // 尾巴
-  ctx.save();
-  ctx.translate(-r*0.95, 0);
-  ctx.rotate(wag);
-  ctx.fillStyle = f.c2;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(-r*0.85, -r*0.62);
-  ctx.lineTo(-r*0.62, 0);
-  ctx.lineTo(-r*0.85, r*0.62);
-  ctx.closePath(); ctx.fill();
-  ctx.restore();
-
-  // 背鳍
-  ctx.fillStyle = f.c2;
-  ctx.beginPath();
-  ctx.moveTo(-r*0.2, -r*0.58);
-  ctx.quadraticCurveTo(r*0.05, -r*1.15, r*0.45, -r*0.55);
-  ctx.closePath(); ctx.fill();
-
-  // 身体
-  if(isPlayer){ ctx.shadowColor = 'rgba(255,224,102,0.95)'; ctx.shadowBlur = 18; }
-  ctx.fillStyle = f.c;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, r*1.12, r*0.78, 0, 0, 6.283);
-  ctx.fill();
   if(isPlayer){
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-    ctx.lineWidth = Math.max(1.5, r*0.08);
-    ctx.stroke();
+    const g = ctx.createRadialGradient(0, 0, r*0.5, 0, 0, r*2.0);
+    g.addColorStop(0, 'rgba(255,230,120,0.35)');
+    g.addColorStop(1, 'rgba(255,230,120,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r*2.0, 0, TAU); ctx.fill();
   }
-
-  // 肚皮高光
-  ctx.fillStyle = 'rgba(255,255,255,0.18)';
-  ctx.beginPath();
-  ctx.ellipse(r*0.05, r*0.22, r*0.72, r*0.36, 0, 0, 6.283);
-  ctx.fill();
-
-  // 侧鳍
-  ctx.fillStyle = f.c2;
-  ctx.beginPath();
-  ctx.ellipse(-r*0.05, r*0.22, r*0.34, r*0.18, 0.5, 0, 6.283);
-  ctx.fill();
-
-  // 眼睛
-  const ex = r*0.55, ey = -r*0.16, er = Math.max(2, r*0.17);
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.283); ctx.fill();
-  ctx.fillStyle = '#10202c';
-  ctx.beginPath(); ctx.arc(ex + er*0.28, ey, er*0.55, 0, 6.283); ctx.fill();
-
-  // 嘴
-  ctx.strokeStyle = 'rgba(40,20,10,0.55)';
-  ctx.lineWidth = Math.max(1, r*0.09);
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(r*0.98, r*0.12, r*0.16, -0.9, 0.9); ctx.stroke();
-
+  const wv = Math.sin(time*(isPlayer ? 11 : 7) + f.ph);
+  (DRAW[f.sp] || DRAW.fry)(r, f.c1, f.c2, wv, isPlayer);
   ctx.restore();
 }
 
@@ -791,12 +1041,13 @@ function render(){
 
   // 鱼群
   for(const f of fish){
-    const m = f.r*2.6;
+    const m = f.r*3.2;
     if(f.x+m < cam.x || f.x-m > cam.x+W || f.y+m < cam.y || f.y-m > cam.y+H) continue;
     drawFish(f, false);
   }
   if(state !== 'menu'){
-    drawFish({x:player.x, y:player.y, r:player.r, flip:player.flip, tilt:player.tilt, ph:player.ph, c:PLAYER_C[0], c2:PLAYER_C[1]}, true);
+    const F = FORMS[stage];
+    drawFish({x:player.x, y:player.y, r:player.r, flip:player.flip, tilt:player.tilt, ph:player.ph, sp:F.sp, c1:F.c1, c2:F.c2}, true);
   }
 
   // 粒子

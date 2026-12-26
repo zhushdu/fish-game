@@ -6,7 +6,7 @@ const js=html.match(/<script>([\s\S]*)<\/script>/)[1];
 let seed=12345; const rng=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
 
 const noop=()=>{};
-const ctx=new Proxy({},{get:(t,k)=> k==='createLinearGradient'?()=>({addColorStop:noop}): (k in t?t[k]:noop), set:(t,k,v)=>{t[k]=v;return true;}});
+const ctx=new Proxy({},{get:(t,k)=> (typeof k==='string' && k.startsWith('create'))?()=>({addColorStop:noop}): (k in t?t[k]:noop), set:(t,k,v)=>{t[k]=v;return true;}});
 const els={};
 function mkEl(id){
   const cls=new Set();
@@ -53,7 +53,7 @@ assert(els.menu.classList.contains('show'),'menu visible at start');
 winH.keydown.forEach(f=>f({key:'Enter',preventDefault:noop}));
 assert(!els.menu.classList.contains('show'),'menu hidden after start');
 assert.strictEqual(els.hud.style.display,'flex','hud shown');
-assert.strictEqual(els.score.textContent,0);
+assert.strictEqual(els.score.textContent,'5.0 公斤');
 
 let t=0, frames=0, maxScore=0, deaths=0, restarts=0, sawEvolve=false, stageNames=new Set(), mode='dumb';
 function step(){
@@ -80,7 +80,7 @@ function step(){
     cv.fire('pointermove',{pointerType:'mouse',clientX:195+vx*120,clientY:422+vy*120});
   }
   rafCb(t);
-  const sc=+(els.score.textContent||0);
+  const sc=(d.player && d.player.w) || 0;
   if(sc>maxScore) maxScore=sc;
   if((els.toast.textContent||'').includes('进化')) sawEvolve=true;
   if(els.size.textContent) stageNames.add(els.size.textContent);
@@ -92,18 +92,18 @@ function step(){
 }
 // Phase A: dumb player parked in a corner -> predators must be able to catch & game over
 for(let i=0;i<3000;i++) step();
-console.log('[dumb] frames',frames,'maxScore',maxScore,'gameOvers',deaths,'best',els.overBest.textContent);
+console.log('[dumb] frames',frames,'maxWeight(g)',Math.round(maxScore),'gameOvers',deaths,'best',els.overBest.textContent);
 const dumbDeaths=deaths;
 assert(dumbDeaths>=1,'predators catch a passive player');
 
 // Phase B: competent bot -> eats, grows through stages, does not die easily
 mode='bot'; deaths=0; maxScore=0;
 for(let i=0;i<7200;i++) step();
-console.log('[bot] frames',frames,'maxScore',maxScore,'gameOvers',deaths,'evolved',sawEvolve,'stages',[...stageNames].join(' | '));
-assert(maxScore>=150,'bot can score well');
+console.log('[bot] frames',frames,'maxWeight(g)',Math.round(maxScore),'gameOvers',deaths,'evolved',sawEvolve,'stages',[...stageNames].join(' | '));
+assert(maxScore>=6500,'bot grows past stage 1');
 assert(sawEvolve,'growth stage evolution triggers');
 assert(deaths<=3,'competent bot survives');
-if(deaths>0 && +els.overBest.textContent>0){
+if(deaths>0 && parseFloat(els.overBest.textContent)>0){
   assert(+sandbox.localStorage._d['fish-best']>0,'best persisted to localStorage');
 }
 
