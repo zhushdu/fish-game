@@ -20,8 +20,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#052c4d;color:#eaf7f
   pointer-events:none;text-shadow:0 2px 6px rgba(0,20,40,.65)}
 .hud-left{display:flex;flex-direction:column;gap:6px}
 .score{font-size:14px;color:#bfe6fa;font-weight:700}
-.score b{font-size:22px;color:#ffe08a;margin-left:5px;vertical-align:-1px}
+.score b{font-size:20px;color:#ffe08a;margin-left:5px;vertical-align:-1px}
 .stage{font-size:14px;font-weight:700;display:flex;flex-direction:column;gap:4px}
+.stage .tip{font-size:11px;font-weight:600;color:#a9d6ee;white-space:nowrap;text-shadow:0 1px 4px rgba(0,20,40,.6)}
 .bar{width:118px;height:6px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
 .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7fe3ff,#ffe066);transition:width .2s}
 .hud-right{display:flex;align-items:center;gap:10px}
@@ -97,7 +98,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#052c4d;color:#eaf7f
 <div id="hud">
   <div class="hud-left">
     <div class="score">体重<b id="score">0 克</b></div>
-    <div class="stage"><span id="size">体型：小鱼苗</span><div class="bar"><i id="prog"></i></div></div>
+    <div class="stage"><span id="size">形态：小鱼苗</span><div class="bar"><i id="prog"></i></div><span id="progTip" class="tip"></span></div>
   </div>
   <div class="hud-right">
     <div class="hearts" id="hearts"></div>
@@ -164,16 +165,27 @@ const ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
 
 const TAU = Math.PI*2;
-const NAMES = ['小鱼苗','小丑鱼','蝴蝶鱼','狮子鱼','小鲨鱼','大白鲨','深海霸王','海洋霸主'];
-const STAGES = [16, 21, 28, 37, 48, 62, 78];   // 进化所需体型 r 阈值
-const MAXR = 82;
-const COUNT = 30;
-// 体重（克）= 25.5 × 体型² × 密度；玩家初始 5000 克（5.0 公斤）、体型 14
-const W0 = 5000, R0 = 14, WMAX = Math.round(W0*(MAXR/R0)*(MAXR/R0));
-const rOfW = w => R0*Math.sqrt(w/W0);
+const COUNT = 40;
+// 体重单位：克。体型 r 随体重缓慢增长：r = 14 × (w/5000)^0.22
+const W0 = 5000, R0 = 14, MAXR = 88, WMAX = 21000000;
+const rOfW = w => Math.min(MAXR, R0*Math.pow(Math.max(w, 1)/W0, 0.22));
 function fmtW(g){
   g = Math.round(g);
-  return g >= 1000 ? (g/1000).toFixed(1) + ' 公斤' : g + ' 克';
+  return g >= 1000000 ? (g/1000000).toFixed(3) + ' 吨' : (g/1000).toFixed(2) + ' 公斤';
+}
+// 玩家形态与突破阈值（克）：达到阈值才进化
+const FORMS = [
+  {name:'小鱼苗',   at:0,        sp:'fry',       c1:'#ffd23f', c2:'#ff8a3d'},
+  {name:'陈梓涵',   at:25000,    sp:'clown',     c1:'#ff7a3d', c2:'#fff1dc'},
+  {name:'张予曦',   at:120000,   sp:'butterfly', c1:'#ffd84d', c2:'#3aa6d8'},
+  {name:'周雨萱',   at:600000,   sp:'lionfish',  c1:'#e8553c', c2:'#ffe3c2'},
+  {name:'王鄠亦妍', at:3000000,  sp:'shark',     c1:'#7f98a8', c2:'#d5e2ea'},
+  {name:'周啸',     at:15000000, sp:'whale',     c1:'#4a73c9', c2:'#cfe0ff'}
+];
+function stageOf(w){
+  let n = 0;
+  for(let i=1;i<FORMS.length;i++) if(w >= FORMS[i].at) n = i;
+  return n;
 }
 // 每种鱼：体型范围、质量密度、速度系数（体型越大越慢）、配色
 const SPECIES = {
@@ -186,20 +198,8 @@ const SPECIES = {
   angler:   {min:16, max:38, dens:1.0,  mul:0.9,  pal:[['#5a3d8a','#b48cff'],['#3f4a6b','#7fd1e0']]},
   shark:    {min:26, max:72, dens:1.2,  mul:1.05, pal:[['#7f98a8','#d5e2ea'],['#8fa7b5','#e8f1f5'],['#6c8496','#c8d6e0']]},
   sunfish:  {min:30, max:80, dens:1.5,  mul:0.7,  pal:[['#9fb3bf','#c8d6e0'],['#8aa79b','#cfe0d4'],['#a3a0b8','#dcd8ea']]},
-  whale:    {min:58, max:125,dens:1.6,  mul:0.85, pal:[['#4a73c9','#cfe0ff'],['#5b6fb8','#d8defa'],['#3f8fa8','#cdeff5']]}
+  whale:    {min:58, max:130,dens:1.6,  mul:0.85, pal:[['#4a73c9','#cfe0ff'],['#5b6fb8','#d8defa'],['#3f8fa8','#cdeff5']]}
 };
-// 玩家 8 个进化形态（突破后形态随之变化）
-const FORMS = [
-  {sp:'fry',       c1:'#ffd23f', c2:'#ff8a3d'},
-  {sp:'clown',     c1:'#ff7a3d', c2:'#fff1dc'},
-  {sp:'butterfly', c1:'#ffd84d', c2:'#3aa6d8'},
-  {sp:'lionfish',  c1:'#e8553c', c2:'#ffe3c2'},
-  {sp:'shark',     c1:'#7f98a8', c2:'#d5e2ea'},
-  {sp:'shark',     c1:'#96aebc', c2:'#eef6fa'},
-  {sp:'angler',    c1:'#5a3d8a', c2:'#ffd84d'},
-  {sp:'whale',     c1:'#4a73c9', c2:'#cfe0ff'}
-];
-
 let W=0,H=0,DPR=1,WW=1600,WH=1100,bgGrad=null;
 let state='menu', paused=false, last=0, time=0;
 let fish=[], particles=[], bubbles=[];
@@ -453,18 +453,17 @@ function makeBubbles(){
 }
 
 function spawnFish(){
-  const pr = player ? player.r : 14;
-  const edible = Math.random() < 0.58;
-  let rLo, rHi;
-  if(edible){ rLo = Math.max(4, pr*0.28); rHi = Math.max(rLo + 0.5, pr*0.9); }
-  else { rLo = pr*1.14 + 2; rHi = Math.min(Math.max(rLo + 0.5, pr*2.05), 120); }
-  // 在体型范围内随机选一种鱼
-  const keys = Object.keys(SPECIES).filter(k => SPECIES[k].max >= rLo && SPECIES[k].min <= rHi);
+  const pr = player ? player.r : R0;
+  const pw = player ? player.w : W0;
+  const edible = Math.random() < 0.55;
+  // 体型比例 rf → 质量比例 wf = rf^3.2：比玩家小 20%~70% 的可吃，大 14%~50% 的是天敌
+  const rf = edible ? rnd(0.30, 0.80) : rnd(1.14, 1.50);
+  const wf = Math.pow(rf, 3.2);
+  const r = clamp(pr*rf, 4, 130);
+  const keys = Object.keys(SPECIES).filter(k => SPECIES[k].max >= r*0.88 && SPECIES[k].min <= r*1.12);
   const sp = keys.length ? keys[(Math.random()*keys.length)|0] : (edible ? 'fry' : 'whale');
   const S = SPECIES[sp];
-  const lo = Math.max(S.min, rLo), hi = Math.min(S.max, rHi);
-  const r = hi > lo ? rnd(lo, hi) : clamp((rLo + rHi)/2, S.min, S.max);
-  const w = Math.round(25.5 * r*r * S.dens);   // 质量（克）
+  const w = Math.max(1, Math.round(pw * wf * S.dens));   // 质量（克），密度越高同体型越重
   let x = 0, y = 0;
   const minD = Math.max(W,H)*0.5;
   const pad = r*2.2 + 20;
@@ -525,28 +524,32 @@ function toast(txt){
 // ---------- 体重 / 吃掉 / 被咬 ----------
 function updateHUD(){
   $('score').textContent = fmtW(player.w);
-  $('size').textContent = '形态：' + NAMES[stage];
+  $('size').textContent = '形态：' + FORMS[stage].name;
   let h = '';
   for(let i=0;i<3;i++) h += '<span class="h' + (i<lives?' on':'') + '">♥</span>';
   $('hearts').innerHTML = h;
-  const prev = stage>0 ? STAGES[stage-1] : R0;
-  const next = STAGES[stage];
-  const pct = next===undefined ? 100 : clamp((player.r-prev)/(next-prev), 0, 1)*100;
+  const cur = FORMS[stage], next = FORMS[stage+1];
+  let pct = 100;
+  if(next){
+    const base = Math.max(cur.at, W0);
+    pct = clamp(Math.log(player.w/base)/Math.log(next.at/base), 0, 1)*100;
+  }
   $('prog').style.width = pct + '%';
+  $('progTip') && ($('progTip').textContent = next ? '下一形态 ' + next.name + '：' + fmtW(next.at) : '已是最终形态');
 }
 
 function eatFish(f, i){
   const p = player;
   p.w = Math.min(WMAX, p.w + f.w);        // 吃掉多少重量就长多少重量
-  p.r = Math.min(MAXR, rOfW(p.w));
+  p.r = rOfW(p.w);
   burst(f.x, f.y, f.c1, f.r);
   beep(480 + Math.random()*240, 0.06, 'triangle', 0.045);
   fish.splice(i, 1);
   while(fish.length < COUNT) spawnFish();
-  const ns = STAGES.filter(t => p.r >= t).length;
+  const ns = stageOf(p.w);
   if(ns > stage){
     stage = ns;
-    toast('进化！' + NAMES[stage]);
+    toast('进化！' + FORMS[stage].name);
     beep(660, 0.09, 'sine', 0.07);
     setTimeout(() => beep(990, 0.14, 'sine', 0.07), 110);
   }
@@ -560,7 +563,7 @@ function hit(){
   if(lives <= 0){ gameOver(); return; }
   invuln = 2.4;
   const safe = Math.max(W,H)*0.45;
-  fish = fish.filter(o => o.r < player.r*1.05 || Math.hypot(o.x-player.x, o.y-player.y) > safe);
+  fish = fish.filter(o => o.w < player.w*1.05 || Math.hypot(o.x-player.x, o.y-player.y) > safe);
   while(fish.length < COUNT) spawnFish();
   toast('被咬了！还剩 ' + lives + ' 条命');
 }
@@ -682,18 +685,18 @@ function update(dt){
     f.tt -= dt; if(f.tt <= 0) retarget(f);
     const dx = p.x-f.x, dy = p.y-f.y, d = Math.hypot(dx, dy) || 1;
     let ax = f.wvx, ay = f.wvy;
-    if(f.r < p.r*0.9){
+    if(f.w < p.w*0.92){
       if(d < 200 + f.r*2){ const s = Math.max(60, 205 - f.r*1.5)*SPECIES[f.sp].mul; ax = -dx/d*s; ay = -dy/d*s*0.7; }
-    } else if(f.r > p.r*1.08){
+    } else if(f.w > p.w*1.08){
       if(d < 460 + f.r*3){ const s = Math.max(80, 250 - f.r*1.15)*SPECIES[f.sp].mul; ax = dx/d*s; ay = dy/d*s; }
     }
     stepFish(f, ax, ay, dt);
     const dd = Math.hypot(p.x-f.x, p.y-f.y);
     if(dd < (p.r + f.r)*0.74){
-      if(f.r < p.r*0.9){
+      if(f.w < p.w*0.92){
         eatFish(f, i);
         continue;
-      } else if(f.r > p.r*1.08 && invuln <= 0){
+      } else if(f.w > p.w*1.08 && invuln <= 0){
         hit();
         if(state !== 'play') return;
         break;
@@ -1001,6 +1004,14 @@ function drawFish(f, isPlayer){
   }
   const wv = Math.sin(time*(isPlayer ? 11 : 7) + f.ph);
   (DRAW[f.sp] || DRAW.fry)(r, f.c1, f.c2, wv, isPlayer);
+  if(isPlayer && stage === FORMS.length-1){   // 最终形态：皇冠
+    const cx = r*0.5, cy = -r*0.82, cw = r*0.38;
+    ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#a8700a'; ctx.lineWidth = Math.max(1, r*0.03); ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx-cw, cy); ctx.lineTo(cx-cw*1.08, cy-cw*0.95); ctx.lineTo(cx-cw*0.45, cy-cw*0.4);
+    ctx.lineTo(cx, cy-cw*1.2); ctx.lineTo(cx+cw*0.45, cy-cw*0.4); ctx.lineTo(cx+cw*1.08, cy-cw*0.95);
+    ctx.lineTo(cx+cw, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
   ctx.restore();
 }
 

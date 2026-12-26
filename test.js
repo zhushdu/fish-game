@@ -53,7 +53,7 @@ assert(els.menu.classList.contains('show'),'menu visible at start');
 winH.keydown.forEach(f=>f({key:'Enter',preventDefault:noop}));
 assert(!els.menu.classList.contains('show'),'menu hidden after start');
 assert.strictEqual(els.hud.style.display,'flex','hud shown');
-assert.strictEqual(els.score.textContent,'5.0 公斤');
+assert.strictEqual(els.score.textContent,'5.00 公斤');
 
 let t=0, frames=0, maxScore=0, deaths=0, restarts=0, sawEvolve=false, stageNames=new Set(), mode='dumb';
 function step(){
@@ -100,7 +100,7 @@ assert(dumbDeaths>=1,'predators catch a passive player');
 mode='bot'; deaths=0; maxScore=0;
 for(let i=0;i<7200;i++) step();
 console.log('[bot] frames',frames,'maxWeight(g)',Math.round(maxScore),'gameOvers',deaths,'evolved',sawEvolve,'stages',[...stageNames].join(' | '));
-assert(maxScore>=6500,'bot grows past stage 1');
+assert(maxScore>=30000,'bot grows past stage 1');
 assert(sawEvolve,'growth stage evolution triggers');
 assert(deaths<=3,'competent bot survives');
 if(deaths>0 && parseFloat(els.overBest.textContent)>0){
